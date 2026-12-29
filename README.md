@@ -1,64 +1,105 @@
-# Huawei MateBook 16s 2023 - Core i5-13500H Hackintosh EFI
+# Huawei MateBook 16s 2023 · Core i5-13500H Hackintosh EFI
 
-**[中文说明与升级步骤](README_CN.md)** · [下载 EFI / Download](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/tag/efi-2026-12-29) · [SHA-256](SHA256SUMS.txt)
+**[简体中文 · 安装与实测](README_CN.md)** · English　|　**[下载 EFI / Download ZIP](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/download/efi-2026-12-30/MateBook16s-2023-i5-13500H-EFI-public.zip)** · [SHA-256](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/download/efi-2026-12-30/SHA256SUMS.txt) · [Releases](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases)
 
-**中文摘要**　12 月 29 日版加入 `gfxrst=1`。本机核显初始化从 10.59 秒降至 2.59 秒，内核启动至桌面就绪从 26.09 秒降至 16.90 秒。已有可用 EFI 可只修改启动参数。[中文说明](README_CN.md)提供实测条件、升级和还原步骤。**公开包未包含个人 SMBIOS 信息，使用前请备份并填入自己的信息。**
+**macOS Tahoe 26.7.5**　·　**OpenCore 1.0.9**　·　**Intel Iris Xe**　·　**MacBookPro16,2**
 
-This public EFI is based on one Huawei MateBook 16s 2023 with an Intel Core i5-13500H and Iris Xe graphics. Back up your working EFI and supply your own SMBIOS identifiers before use.
+**中文速览**　i5 实机可用 Metal、外接显示器、扬声器、Wi-Fi、蓝牙和合盖唤醒。内置双麦及 3.5 mm 耳机输出仍不可用。首次使用请先备份并填写自己的 SMBIOS 信息。[查看中文指南](README_CN.md)
 
-## 2026-12-29 update
+> [!IMPORTANT]
+> **2026-12-30 edition** · All 158 EFI files match the December 29 public build byte for byte. This release adds bilingual guides and two ACPI source files. Existing users can keep their EFI. New users must supply their own identifiers before booting.
 
-- Added `gfxrst=1` for WhateverXe 0.8.6 to skip copying the boot framebuffer at the native display resolution. Metal remained available.
-- Enabled `SMCLightSensor.kext`. Previous ambient light sensor errors were absent in the first minute of the retest.
-- Updated `SSDT-BAT0.aml` to recheck unusually low battery readings on AC power and `SSDT-HWEC-QUIET.aml` to limit duplicate power notifications.
-- Restored the boot file to `EFI/BOOT/BOOTx64.efi`. The OpenCore and kext binaries are unchanged.
+[Hardware](#hardware) · [Compatibility](#compatibility) · [Quick start](#quick-start) · [Function keys](#function-keys) · [Boot and power management](#boot-and-power-management) · [Package layout](#package-layout)
 
-| macOS Tahoe 26.7.5 on AC power | Before | With `gfxrst=1` |
-|---|---:|---:|
-| Kernel start to root device ready | 2.32 s | 2.26 s |
-| WindowServer GPU registration to first internal modeset | 10.59 s | 2.59 s |
-| Kernel start to desktop ready | 26.09 s | 16.90 s |
+## Hardware
 
-Only the boot argument changed between these two runs. One post-change boot was measured. Timings exclude firmware and OpenCore. Login affects the desktop time. An occasional earlier delay before root device lookup remains unconfirmed.
+| Component | Tested hardware | Driver or configuration |
+| --- | --- | --- |
+| CPU | Intel Core i5-13500H · 4P + 8E · 12 cores, 16 threads | XCPM, SSDT-PLUG-ALT, CpuTopologyRebuild disabled |
+| Graphics | Intel Iris Xe · `8086:A7A0` | WhateverXe 0.8.6 and a separate WhateverXe Graphics 0.4.5 installation |
+| Memory and storage | 32 GB · WD PC SN740 NVMe | NVMeFix 1.1.4 |
+| Wireless | Intel CNVi · `8086:51F1` | ForbiddenItlwm 0.5.4, IntelBluetoothFirmware, IntelBTPatcher, BlueToolFixup |
+| Audio | Intel cAVS/HDA · `8086:51CA` | VoodooHDA_BL 3.7.1 |
+| Microphone array | Intel SST DMIC · `8086:AE20` | Connected to the cAVS DSP |
+| Input | PS/2 keyboard, I²C touchpad and touchscreen | VoodooPS2Controller, VoodooI2C, VoodooI2CHID |
+| Boot and OS | OpenCore 1.0.9 · GoldenGate picker | MacBookPro16,2 · Tahoe 26.7.5 (25G450) |
 
-To try the display change alone, append `gfxrst=1` to your existing `boot-args` under `NVRAM → Add → 7C436110-AB2A-4BBB-A880-FE41995C9F82`. Replace any existing `gfxrst` value. Reboot and check your displays and wake behavior. Restore the previous arguments to undo the change.
+## Compatibility
 
-Download `MateBook16s-2023-i5-13500H-EFI-public.zip` and `SHA256SUMS.txt` from [release assets](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/tag/efi-2026-12-29). Run `shasum -a 256 -c SHA256SUMS.txt` in the download directory. GitHub’s automatic source archives contain only the repository files.
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Graphics, brightness, external display | ✅ Working | Metal reported with the matching graphics package |
+| CPU power management | ✅ Working | All 16 logical CPUs showed activity. macOS may report 16 cores |
+| Wi-Fi and Bluetooth | ✅ Working | Tested on Intel wireless hardware |
+| Keyboard, touchpad and touchscreen | ✅ Working | Custom key actions require separate bindings |
+| Battery and charging status | ✅ Working | Extra checks for unexpectedly low readings on AC power |
+| Speakers and wired headset mic | ✅ Working | Headset output is listed separately |
+| Lid sleep and wake | 🟡 Partial | PC10 reached 99% in three tests. Wake took about 2.9–14.7 seconds |
+| USB | 🟡 Partial | USBToolBox and UTBDefault. Individual ports still need mapping |
+| Startup and display | 🟡 Monitoring | Occasional root-device delay. One black screen during a separate battery patch trial. That patch was reverted |
+| 3.5 mm headphone output | ❌ Unavailable | Output device not detected |
+| Internal digital microphones | ❌ Unavailable | DSP firmware failed to start. Experimental driver excluded |
 
-## Tested report
+## Quick start
 
-- macOS Tahoe 26 installation and desktop boot reported working.
-- Intel Iris Xe display, external display, speaker, Wi-Fi, Bluetooth, battery status, brightness, touchpad, touchscreen and USB ports reported working.
-- Lid sleep/wake reported working after enabling S0ixStandby, DeepIdleInputWake and SSDT-DEEPIDLE.
-- PC10 residency reported at 99% in three user tests. Wake time varied, about 2.9-14.7 seconds.
-- Wired headset microphone input works, but 3.5 mm headset audio output is not detected.
-- Internal Intel SST digital microphone is not supported in the upstream configuration.
+1. **Download the [release assets](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/tag/efi-2026-12-30).** Save `MateBook16s-2023-i5-13500H-EFI-public.zip` and `SHA256SUMS.txt` together. GitHub's automatic **Source code** downloads contain only repository documentation and checksums. Run the command below in the download directory and look for `OK`.
+2. **Set up SMBIOS.** Open `EFI/OC/config.plist` and supply unique `SystemSerialNumber`, `MLB`, `SystemUUID` and six-byte `ROM` values under `PlatformInfo → Generic`. All four have been cleared. [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) can generate identifiers for MacBookPro16,2. Keep the personalized configuration private.
+3. **Test from USB first.** Back up the original EFI and preserve `EFI/Microsoft` on dual-boot systems. Verify that the USB EFI partition contains `EFI/BOOT/BOOTx64.efi` and `EFI/OC/config.plist`. Test the display, input devices, storage, sound and sleep before changing the internal disk.
+4. **Check system requirements.** The test machine also runs [WhateverXe Graphics 0.4.5](https://github.com/b00t0x/WhateverXe-Graphics/releases), installed separately. Check upstream OS compatibility. Review the security settings before adopting this configuration, including `-allow3d`, AMFIAnchor, `SecureBootModel=Disabled` and a non-default `csr-active-config`.
 
-These results are from one machine and are not guaranteed on other hardware revisions, macOS builds or firmware settings.
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+```
 
-## Before use
+## Function keys
 
-This public config intentionally has blank SMBIOS identity fields. It is not ready to boot as-is. Generate unique values for PlatformInfo -> Generic -> MLB, ROM, SystemSerialNumber and SystemUUID for your own machine with GenSMBIOS. Do not reuse another person's values. Keep personal identifiers out of public commits.
+Enable standard function keys in macOS Keyboard settings. With the Fn light on, use F1–F12. With the light off, use the printed icons. Check the translated key in a shortcut field if your firmware differs.
 
-Back up the working EFI before testing. Adapt BIOS settings, ACPI and device mappings for the exact laptop. Keep a recovery path available. This repository omits EFI/Microsoft and does not include a Windows boot manager.
+| Key | Icon mode | Suggested action |
+| --- | --- | --- |
+| F1–F2, F3, F4–F6 | Brightness, keyboard light, volume | The EC controls keyboard lighting |
+| F7 | F17 | Bind mute for the current input device. The internal array remains unavailable |
+| F8, F10, F11 | F18, F19, F13 | Bind Mission Control, an app or a screenshot |
+| F9 | F16 | Create a Toggle Wi-Fi shortcut and press F9 when assigning its hotkey |
 
-## Main configuration
+The EFI maps keys. Local automation and user preferences are separate and excluded from the ZIP.
 
-- OpenCore config uses the external GoldenGate picker.
-- CPU identity spoof is set to Ice Lake, based on the user's tested configuration.
-- S0ixStandby and DeepIdleInputWake are enabled.
-- CpuTopologyRebuild is present but disabled.
-- Debug boot output is disabled.
-- System serial, MLB, UUID and ROM have been removed from this public copy.
+## Boot and power management
 
-## Upstream references
+### Internal display
 
-- [Huawei MateBook 16s 2023 Hackintosh project](https://github.com/guojunwh/Huawei-MateBook-16s-2023-Hackintosh)
-- [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg)
-- [WhateverXe](https://github.com/brandonedley/WhateverXe)
-- [VirtualSMC](https://github.com/acidanthera/VirtualSMC)
-- [CpuTopologyRebuild](https://github.com/b00t0x/CpuTopologyRebuild)
+With `Resolution=Max`, the following pair of AC-powered boots differed only in `gfxrst=1`. Timings exclude BIOS and OpenCore. The intervals overlap.
 
-## License and attribution
+| Interval | Before | With `gfxrst=1` |
+| --- | ---: | ---: |
+| Kernel start → root device ready | 2.32 s | 2.26 s |
+| WindowServer GPU registration → first internal modeset | 10.59 s | 2.59 s |
+| Kernel start → desktop ready | 26.09 s | 16.90 s |
 
-Driver bundles and utilities remain subject to their individual upstream licenses. Keep their bundled license files. This EFI bundle is shared for educational and personal testing. Verify upstream license terms before redistributing modified binaries.
+After restoring the battery table included here, two later boots reached the desktop in 17.85 s on AC and 18.20 s on battery. Login affects this measurement. If display changes cause a black screen, boot from your backup and restore the original `boot-args`.
+
+### Battery, EC and standby
+
+- **SSDT-BAT0** reads the embedded controller in bytes and rechecks unusually low capacity readings while on AC power.
+- **SSDT-HWEC-QUIET** rate-limits `_QA0`, avoids waiting for the EC lock and notifies AC0 when the power source changes. Both source files are under `Patches/ACPI/`. The compiled tables are already in the EFI.
+- **S0ixStandby 0.10.5** runs with DeepIdleInputWake 1.1.1 and SSDT-DEEPIDLE. PC10 measures CPU package residency. Platform S0i3 and display DC9 remain unverified here.
+
+## Package layout
+
+```text
+MateBook16s-2023-i5-13500H-EFI-public/
+├── EFI/
+│   ├── BOOT/            UEFI boot entry
+│   └── OC/              config.plist, ACPI, Drivers, Kexts, Resources
+├── Patches/ACPI/        SSDT-BAT0.dsl, SSDT-HWEC-QUIET.dsl
+├── README_CN.md         简体中文
+└── README.md            English
+```
+
+## Credits
+
+[guojunwh's MateBook 16s i9 project](https://github.com/guojunwh/Huawei-MateBook-16s-2023-Hackintosh) provided platform and documentation references. The results above come from the i5 machine.
+
+[Acidanthera](https://github.com/acidanthera) · [WhateverXe](https://github.com/brandonedley/WhateverXe) · [S0ixStandby](https://github.com/labrouss/S0ixStandby) · [VoodooHDA](https://github.com/CloverHackyColor/VoodooHDA) · [VoodooI2C](https://github.com/VoodooI2C) · [OpenIntelWireless](https://github.com/OpenIntelWireless) · [USBToolBox](https://github.com/USBToolBox)
+
+Drivers and utilities retain their upstream licenses. Results apply to the tested hardware and OS build.
