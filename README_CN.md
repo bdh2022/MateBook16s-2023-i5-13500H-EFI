@@ -1,6 +1,36 @@
 # 华为 MateBook 16s 2023（i5-13500H）Hackintosh EFI
 
-这是基于一台 MateBook 16s 2023、Intel Core i5-13500H 实机配置整理的公开参考 EFI。该配置基于用户实际测试结果，非官方支持方案。不同 BIOS、硬件批次和 macOS 版本的表现可能不同。
+[下载公开版 EFI](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/tag/efi-2026-12-29) · [English](README.md) · [校验文件](SHA256SUMS.txt)
+
+适用于华为 MateBook 16s 2023 款，搭载 Intel Core i5-13500H 和 Iris Xe 核显。以下结果来自一台实机。BIOS、硬件批次和 macOS 版本都可能影响兼容性。
+
+**首次使用前请备份原 EFI，准备好恢复方式，并填入自己的 SMBIOS 信息。** 公开包已清空设备标识，不能直接使用。
+
+## 2026 年 12 月 29 日更新
+
+### 缩短内屏初始化时间
+
+这台机器在打开内屏显示接口时，启动画面复制曾持续约 8 秒。在 WhateverXe 0.8.6 下加入 `gfxrst=1`，改用重置方式初始化启动画面，保留 OpenCore 的 `Resolution=Max`。复测时系统仍报告支持 Metal。
+
+| macOS Tahoe 26.7.5，外接电源 | 修改前 | 加入 `gfxrst=1` 后 |
+|---|---:|---:|
+| 系统卷就绪 | 2.32 秒 | 2.26 秒 |
+| WindowServer 登记核显至内屏首次设屏完成 | 10.59 秒 | 2.59 秒 |
+| 内核启动至桌面就绪 | 26.09 秒 | 16.90 秒 |
+
+这组对照只改了 `gfxrst=1`，修改后测了一次。核显初始化缩短约 8 秒。首行和末行从内核启动计时，均不含 BIOS 和 OpenCore，各行不能相加。登录过程会影响桌面时间。此前偶发的系统卷查找前延迟仍需观察。
+
+### 已有可用 EFI 时，只试启动优化
+
+1. 备份 `EFI/OC/config.plist`，保留能正常启动的 EFI。
+2. 找到 `NVRAM → Add → 7C436110-AB2A-4BBB-A880-FE41995C9F82 → boot-args`。保留原参数，在末尾加一个空格和 `gfxrst=1`。已有 `gfxrst=` 时只修改它的值。
+3. 保存后重启，检查内屏、外接显示器和唤醒。启动画面切换可能有变化。若出现异常，恢复原参数或用备份启动。
+
+### 本版其他改动
+
+- 启用 `SMCLightSensor.kext`。复测的开机首分钟内未再出现此前的环境光传感器报错。
+- 同步实机的 `SSDT-BAT0.aml` 与 `SSDT-HWEC-QUIET.aml`。接电时对异常低电量读数做复核，电源状态发生变化时通知系统，减少重复通知。
+- 将启动文件放回 `EFI/BOOT/BOOTx64.efi`，与实机目录一致。OpenCore 和 kext 二进制文件未更换。
 
 ## 实机测试情况
 
@@ -15,14 +45,14 @@
 
 ## 公开版隐私处理
 
-公开版 `EFI/OC/config.plist` 中以下 SMBIOS 专属值已清空或归零：
+公开版在 `EFI/OC/config.plist` 中清空或归零了以下 SMBIOS 字段。
 
 - `PlatformInfo -> Generic -> SystemSerialNumber`
 - `PlatformInfo -> Generic -> MLB`
 - `PlatformInfo -> Generic -> SystemUUID`
 - `PlatformInfo -> Generic -> ROM`
 
-**此公开配置不可直接启动。** 使用前请为自己的设备生成独立 SMBIOS 值并填入上述字段。不要复制他人的序列号或本仓库使用空值。建议使用 GenSMBIOS 生成，并先备份现有 EFI。
+可使用 GenSMBIOS 为自己的设备生成独立信息，填入对应字段。保留你现有的有效机型信息，切勿公开或借用他人的序列号。
 
 本公开包不包含 `EFI/Microsoft`，不含 Windows Boot Manager，也不包含原始机器专属配置备份。
 
@@ -35,9 +65,15 @@
 - CpuTopologyRebuild 已保留在 EFI 中，但未启用。
 - 启动跑码和 OpenCore 调试输出已关闭。
 
-## 下载
+## 下载与校验
 
-打开 [Releases](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases)，下载 `MateBook16s-2023-i5-13500H-EFI-public.zip`。下载后可对照仓库根目录的 `SHA256SUMS.txt` 检查文件完整性。
+在 [本版发布页](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/tag/efi-2026-12-29) 的 **Assets** 中下载 `MateBook16s-2023-i5-13500H-EFI-public.zip` 和 `SHA256SUMS.txt`。GitHub 自动生成的 Source code 压缩包只含仓库文档。将两个下载文件放在同一目录，在该目录运行以下命令，确认输出包含 `OK`。
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+解压后检查 `EFI/BOOT/BOOTx64.efi` 和 `EFI/OC/config.plist`。双系统用户请保留自己的 `EFI/Microsoft` 目录。旧版可从 [历史发布](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases) 下载。
 
 ## 参考项目
 
