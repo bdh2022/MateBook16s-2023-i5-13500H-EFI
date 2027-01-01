@@ -1,13 +1,13 @@
 # Huawei MateBook 16s 2023 · Core i5-13500H Hackintosh EFI
 
-**[简体中文 · 安装与实测](README_CN.md)** · English　|　**[下载 EFI / Download ZIP](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/download/efi-2026-12-31-usb/MateBook16s-2023-i5-13500H-EFI-public.zip)** · [SHA-256](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/download/efi-2026-12-31-usb/SHA256SUMS.txt) · [Releases](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases)
+**[简体中文 · 安装与实测](README_CN.md)** · English　|　**[下载 EFI / Download ZIP](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/download/efi-2027-01-01-c/MateBook16s-2023-i5-13500H-EFI-public.zip)** · [SHA-256](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/download/efi-2027-01-01-c/SHA256SUMS.txt) · [Releases](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases)
 
 **macOS Tahoe 26.7.5**　·　**OpenCore 1.0.9**　·　**Intel Iris Xe**　·　**MacBookPro16,2**
 
-**中文速览**　i5 实机可用 Metal、外接显示器、扬声器、内置双麦、3.5 mm 耳机输出、USB 端口、Wi-Fi、蓝牙和合盖唤醒。首次使用请先备份并填写自己的 SMBIOS 信息。[查看中文指南](README_CN.md)
+**中文速览**　C 版已在 i5 实机上完成双声道拾音、耳机插拔、同时录放及合盖唤醒测试。[查看中文指南](README_CN.md)
 
 > [!IMPORTANT]
-> **2026-12-31 USB edition** · Builds on the December 30 edition: adds `TGLDmic.kext` 0.9.4 with the `-tgldmic` boot argument, replaces `VoodooHDA_BL.kext` with the SN6140 jack auto-switch build, and replaces the placeholder `UTBDefault.kext` with a custom `UTBMap.kext` port map. All other EFI files are unchanged. New users must supply their own identifiers before booting.
+> **2027-01-01 · Build C** pairs the on-demand M1 microphone driver with the event-driven E1 headphone driver. The custom USB map, ACPI tables and sleep components are unchanged. Use both drivers from this package together. An existing 0.9.4 HAL installation can stay in place.
 
 [Hardware](#hardware) · [Compatibility](#compatibility) · [Quick start](#quick-start) · [Function keys](#function-keys) · [Boot and power management](#boot-and-power-management) · [Audio fixes](#audio-fixes) · [USB mapping](#usb-mapping) · [Package layout](#package-layout)
 
@@ -19,8 +19,8 @@
 | Graphics | Intel Iris Xe · `8086:A7A0` | WhateverXe 0.8.6 and a separate WhateverXe Graphics 0.4.5 installation |
 | Memory and storage | 32 GB · WD PC SN740 NVMe | NVMeFix 1.1.4 |
 | Wireless | Intel CNVi · `8086:51F1` | ForbiddenItlwm 0.5.4, IntelBluetoothFirmware, IntelBTPatcher, BlueToolFixup |
-| Audio | Intel cAVS/HDA · `8086:51CA` | VoodooHDA_BL 3.7.1 with SN6140 jack auto-switch |
-| Microphone array | Intel SST DMIC · `8086:AE20` | TGLDmic 0.9.4 in the EFI, plus the HAL plug-in |
+| Audio | Intel cAVS/HDA · `8086:51CA` | VoodooHDA_BL 3.7.1 (E1) with SN6140 jack auto-switch |
+| Microphone array | Intel SST DMIC · `8086:AE20` | TGLDmic 0.9.4 (M1) in the EFI, plus the HAL plug-in |
 | USB | Intel XHCI · `8086:51ED`, Thunderbolt · `8086:A71E` | USBToolBox 1.2.0 with UTBMap, 10 ports |
 | Input | PS/2 keyboard, I²C touchpad and touchscreen | VoodooPS2Controller, VoodooI2C, VoodooI2CHID |
 | Boot and OS | OpenCore 1.0.9 · GoldenGate picker | MacBookPro16,2 · Tahoe 26.7.5 (25G450) |
@@ -35,19 +35,19 @@
 | Keyboard, touchpad and touchscreen | ✅ Working | Custom key actions require separate bindings |
 | Battery and charging status | ✅ Working | Extra checks for unexpectedly low readings on AC power |
 | Speakers and wired headset mic | ✅ Working | 3.5 mm headset output is listed separately |
-| Lid sleep and wake | 🟡 Partial | PC10 reached 99% in three tests. Wake took about 2.9–14.7 seconds |
+| Lid sleep and wake | 🟡 Short tests passed | Audio resumed on AC and battery. Two interim wakes on battery were followed by automatic sleep |
 | USB | ✅ Working | Custom USBToolBox + UTBMap: 8 XHCI ports and 2 Thunderbolt ports, including the internal camera and Bluetooth |
 | Startup and display | 🟡 Monitoring | Occasional root-device delay. One black screen during a separate battery patch trial. That patch was reverted |
-| 3.5 mm headphone output | ✅ Working | A four-pole headset switches output automatically; unplugging returns to the speakers |
-| Internal digital microphones | ✅ Working | TGLDmic 0.9.4 with its HAL plug-in; select the input in Sound settings |
+| 3.5 mm headphones | ✅ Working | Headphones → speakers → headphones during playback. The speakers muted on insertion |
+| Internal digital microphones | ✅ Two-channel capture | M1 with the 0.9.4 HAL. Both input levels rose during speech at 48 kHz |
 
 ## Quick start
 
-1. **Download the [release assets](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/tag/efi-2026-12-31-usb).** Save `MateBook16s-2023-i5-13500H-EFI-public.zip` and `SHA256SUMS.txt` together. GitHub's automatic **Source code** downloads contain only repository documentation and checksums. Run the command below in the download directory and look for `OK`.
+1. **Download the [release assets](https://github.com/bdh2022/MateBook16s-2023-i5-13500H-EFI/releases/tag/efi-2027-01-01-c).** Save `MateBook16s-2023-i5-13500H-EFI-public.zip` and `SHA256SUMS.txt` together. GitHub's automatic **Source code** downloads contain only repository documentation and checksums. Run the command below in the download directory and look for `OK`.
 2. **Set up SMBIOS.** Open `EFI/OC/config.plist` and supply unique `SystemSerialNumber`, `MLB`, `SystemUUID` and six-byte `ROM` values under `PlatformInfo → Generic`. All four have been cleared. [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) can generate identifiers for MacBookPro16,2. Keep the personalized configuration private.
 3. **Test from USB first.** Back up the original EFI and preserve `EFI/Microsoft` on dual-boot systems. Verify that the USB EFI partition contains `EFI/BOOT/BOOTx64.efi` and `EFI/OC/config.plist`. Test the display, input devices, storage, sound and sleep before changing the internal disk.
 4. **Check system requirements.** The test machine also runs [WhateverXe Graphics 0.4.5](https://github.com/b00t0x/WhateverXe-Graphics/releases), installed separately. Check upstream OS compatibility. Review the security settings before adopting this configuration, including `-allow3d`, AMFIAnchor, `SecureBootModel=Disabled` and a non-default `csr-active-config`.
-5. **Install the microphone HAL plug-in.** Download `TGLDmic-0.9.4.pkg` from [TGLDmic v0.9.4](https://github.com/adjirade/IntelSST-DMIC/releases/tag/v0.9.4) and install it, then choose `Internal Microphone (TGLDmic)` under System Settings → Sound → Input. Move any existing `OhMyDSP.driver` out of the HAL folder first; the two cannot be enabled together. Without the plug-in the microphone input does not appear; other features are unaffected.
+5. **Install the microphone HAL plug-in** from [TGLDmic v0.9.4](https://github.com/adjirade/IntelSST-DMIC/releases/tag/v0.9.4) if needed. Keep the M1 kernel driver from this EFI. Avoid running `OhMyDSP.driver` alongside it. Reboot and select `Internal Microphone (TGLDmic)` in System Settings → Sound → Input.
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
@@ -88,15 +88,32 @@ After restoring the battery table included here, two later boots reached the des
 
 ## Audio fixes
 
-### Internal microphone
+### Microphones and headphones
 
-- The EFI adds `TGLDmic.kext` 0.9.4 (last entry under Kernel → Add) and `-tgldmic` at the end of `boot-args`. The driver is the unmodified v0.9.4 build from [adjirade/IntelSST-DMIC](https://github.com/adjirade/IntelSST-DMIC).
-- Install the matching HAL plug-in `TGLDmic-0.9.4.pkg` separately (not included in this ZIP), reboot, and choose `Internal Microphone (TGLDmic)` as the input. Voice input worked in a WeChat call.
+- **M1** is a custom build of [IntelSST-DMIC 0.9.4](https://github.com/adjirade/IntelSST-DMIC/tree/v0.9.4). The EFI enables `TGLDmic.kext` and `-tgldmic`. Opening the input starts the DSP. Capture stops when the last client closes or the system goes to sleep. After wake, the driver waits for a new input request. Install the HAL plug-in separately.
+- **E1** enables DAC 16 on the SN6140. This VoodooHDA_BL 3.7.1 build registers jack events on first playback, reads `PIN_SENSE(0x16)` on insertion and removal, and switches GPIO1 and EAPD. Playback re-arms events after wake. macOS may keep showing `Speaker (Analog)` for both routes.
+- Both drivers retain their upstream version numbers. Use the commands below to check for `MBMicBuild=M1`, `MBSleepGuard=Yes` and `MBJackBuild=E1`. After all capture clients close, `MBMicState` should return to `idle`.
 
-### 3.5 mm headphone output
+### Two rounds of hardware tests
 
-- The previous `NodesToPatch` disabled `DAC 16` and defined `NID 22` as a speaker, so a four-pole headset stayed silent. The new `VoodooHDA_BL.kext` keeps `DAC 16` enabled and polls `PIN_SENSE(0x16)` every 400 ms: on plug it sets `GPIO1 data=0` and `EAPD(0x17)=0` for the headphone path; on unplug it restores `GPIO1 data=2` and `EAPD=2` for the speakers.
-- A four-pole headset switched output to the headphones on plug and back to the speakers on unplug. Rebooting with and without the headset connected produced no screech.
+Each eight-second measurement compared five seconds of speech with three seconds of initial quiet. Values show the level increase on the left and right channels. Speech volume and background noise varied.
+
+| Test | Round 1 (L / R) | Round 2 (L / R) |
+| --- | --- | --- |
+| Microphone only | +32.2 / +32.5 dB | +26.1 / +26.2 dB |
+| Capture during headphone playback | +28.6 / +28.9 dB | +10.5 / +11.5 dB |
+| Same test after wake on battery | +25.1 / +24.8 dB | +14.1 / +13.0 dB |
+| Same test after wake on AC | +33.1 / +33.8 dB | Not repeated |
+
+All five simultaneous playback and capture tests showed 7.8–7.9 seconds of overlap. Both earpieces played with the speakers muted. The driver returned to idle and logged DSP core 0 power-down. In the second battery test, Bluetooth input activity coincided with two interim wakes. The laptop returned to sleep after each, with no new microphone streams.
+
+Both input channels responded. Individual microphone elements were not isolated. Overnight sleep and long calls remain untested on build C.
+
+```sh
+ioreg -r -c TGLDmic -l -w0 | grep -E 'MBMicBuild|MBSleepGuard|MBMicState'
+ioreg -r -c VoodooHDADevice -l -w0 | grep -E 'MBJackBuild|MBJackRoute'
+```
+
 
 ## USB mapping
 
@@ -113,6 +130,7 @@ MateBook16s-2023-i5-13500H-EFI-public/
 ├── EFI/
 │   ├── BOOT/            UEFI boot entry
 │   └── OC/              config.plist, ACPI, Drivers, Kexts, Resources
+├── Patches/Audio/       E1 and M1 patches, build notes and licenses
 ├── Patches/ACPI/        SSDT-BAT0.dsl, SSDT-HWEC-QUIET.dsl
 ├── README_CN.md         简体中文
 └── README.md            English
